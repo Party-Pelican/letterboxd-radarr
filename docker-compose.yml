@@ -1,0 +1,22 @@
+services:
+  letterboxd-radarr:
+    image: ghcr.io/party-pelican/letterboxd-radarr:latest
+    container_name: letterboxd-radarr
+    restart: unless-stopped
+    environment:
+      PORT: "8667"
+      # CACHE_TTL_MINUTES: "30"
+      # TMDB v3 API key (free): https://www.themoviedb.org/settings/api
+      TMDB_API_KEY: ${TMDB_API_KEY}
+      # Or a TMDB v4 read access token instead of the v3 key
+      # TMDB_ACCESS_TOKEN: ${TMDB_ACCESS_TOKEN}
+      # Optional: enables the trakt source (movies AND shows, needed for Sonarr)
+      # TRAKT_CLIENT_ID: ${TRAKT_CLIENT_ID}
+    ports:
+      - "8667:8667"
+    healthcheck:
+      test: ["CMD", "/letterboxd-radarr", "--healthcheck"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

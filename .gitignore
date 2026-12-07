@@ -1,0 +1,8 @@
+.git
+*.exe
+*.exe~
+*.test
+*.out
+.env
+.env.*
+!.env.example
