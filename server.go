@@ -65,6 +65,11 @@ func (s *server) handleRaw(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadGateway, err.Error())
 		return
 	}
+	// Marshal an empty list as [] rather than null, so "this list is empty"
+	// reads differently from "the service returned nothing at all".
+	if items == nil {
+		items = []Item{}
+	}
 	if limit := parseLimit(r.URL.Query().Get("limit")); limit > 0 && len(items) > limit {
 		items = items[:limit]
 	}
@@ -185,7 +190,12 @@ func (s *server) handleList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.cache.Put(cacheKey, body)
+	// Never cache an empty result: the usual reason a list is empty is that the
+	// user has not populated it yet, and caching that for 30 minutes means
+	// Radarr's Test button keeps reporting "no results" after they fix it.
+	if len(out) > 0 {
+		s.cache.Put(cacheKey, body)
+	}
 	w.Header().Set("X-Cache", "miss")
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
