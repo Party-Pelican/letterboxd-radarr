@@ -58,6 +58,13 @@ func (t *tmdbResolver) Resolve(items []Item) []Item {
 	out := make([]Item, 0, len(items))
 
 	for _, it := range items {
+		// Items that already carry a TMDB id (Trakt supplies them) need no
+		// lookup - re-resolving them wastes API calls and would drop the item
+		// entirely if the lookup happened to fail.
+		if it.TMDBID != 0 {
+			out = append(out, it)
+			continue
+		}
 		wg.Add(1)
 		go func(it Item) {
 			defer wg.Done()

@@ -184,7 +184,37 @@ func (s *server) handleList(w http.ResponseWriter, r *http.Request) {
 		out = out[:limit]
 	}
 
-	body, err := json.Marshal(out)
+	// Radarr's Custom Lists parser deserialises into TMDB's own search-result
+	// shape (MovieResultResource) and keeps items where `Id > 0` - it reads the
+	// `id` field, not `tmdbId`. Sonarr's equivalent keys on the TVDB id. Emit
+	// both the native field and the specific id so either parser is satisfied.
+	var body []byte
+	if target == "radarr" {
+		rows := make([]radarrRow, 0, len(out))
+		for _, it := range out {
+			rows = append(rows, radarrRow{
+				Title:       it.Title,
+				ID:          it.TMDBID,
+				TMDBID:      it.TMDBID,
+				IMDbID:      it.IMDbID,
+				Year:        it.Year,
+				ReleaseDate: releaseDate(it.Year),
+			})
+		}
+		body, err = json.Marshal(rows)
+	} else {
+		rows := make([]sonarrRow, 0, len(out))
+		for _, it := range out {
+			rows = append(rows, sonarrRow{
+				Title:  it.Title,
+				ID:     it.TVDBID,
+				TVDBID: it.TVDBID,
+				IMDbID: it.IMDbID,
+				Year:   it.Year,
+			})
+		}
+		body, err = json.Marshal(rows)
+	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "encode: "+err.Error())
 		return
